@@ -72,7 +72,7 @@ def export(root: Path, repo: str, branch: str) -> tuple[dict, list[str]]:
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description="위키 페이지를 Doc 객체로 내보내기")
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent)
-    parser.add_argument("--repo", default="bot-loop/llm-wiki", help="객체 ID와 url에 넣는 GitHub 저장소")
+    parser.add_argument("--repo", default="ai-workkit/llm-wiki", help="객체 ID와 url에 넣는 GitHub 저장소")
     parser.add_argument("--branch", default="main", help="url에 넣는 브랜치")
     args = parser.parse_args(argv)
     # 폴더를 잘못 준 것이 「문서 0건」으로 보이면 받는 쪽이 전부 지워진 것으로 읽을 수 있다.
