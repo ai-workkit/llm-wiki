@@ -39,7 +39,10 @@ REQUIRED = {"wiki": {"title", "sources", "updated"}, "norms": {"title", "sources
 # superseded_by: 다른 페이지가 이 페이지를 대신하게 됐을 때 적는다. 값은 대신하는 페이지의 제목이다.
 # old_terms: 옛 기록이라 그대로 두는 퇴역 용어를 적는다. 적은 용어만 이 페이지에서 걸리지 않는다.
 # review_after: 빨리 낡는 사실(외부 도구 동작, API 한도)을 다시 확인할 날. 지나면 --overdue가 알린다.
-OPTIONAL = {"superseded_by", "old_terms", "review_after"}
+# canonical, owner: 정본 표시와 담당 팀. tools/export-docs.py가 온톨로지의 Doc 객체와 doc_owned_by 링크로 내보낸다.
+OPTIONAL = {"superseded_by", "old_terms", "review_after", "canonical", "owner"}
+CANONICAL = {"true": True, "false": False}
+TEAM_SLUG = re.compile(r"[a-z0-9][a-z0-9_-]*")
 LIST_KEYS = {"sources", "old_terms"}
 DATE_KEYS = {"updated", "approved_on", "review_after"}
 SOURCE_PREFIX = {"wiki": ("raw/",), "norms": ("raw/", "wiki/")}
@@ -186,6 +189,19 @@ def parse_page(text: str) -> tuple[dict, str]:
 def read_page(path: Path) -> tuple[dict, str]:
     # read_text는 CRLF를 LF로 바꿔 읽어서 software-factory가 보는 글자와 달라진다.
     return parse_page(nfc(path.read_bytes().decode("utf-8")))
+
+
+def doc_problems(meta: dict) -> list[str]:
+    """정본 표시와 담당 팀을 쓸 수 없는 까닭. export-docs.py도 이 검사를 거친 페이지만 내보낸다."""
+    found: list[str] = []
+    mark = meta.get("canonical", "false")
+    if mark not in CANONICAL:
+        found.append(f"canonical은 true나 false여야 합니다: {mark!r}")
+    elif CANONICAL[mark] and "superseded_by" in meta:
+        found.append("대체된 페이지라 정본일 수 없습니다. canonical: true를 지우고 대신하는 페이지에 두세요")
+    if "owner" in meta and not TEAM_SLUG.fullmatch(meta["owner"]):
+        found.append(f"owner는 팀 슬러그(영문 소문자, 숫자, -, _)여야 합니다: {meta['owner']!r}")
+    return found
 
 
 def page_files(root: Path, d: str) -> list[Path]:
@@ -1107,6 +1123,7 @@ def check(root: Path) -> list[str]:
                     problems.append(f"{rel}: {key}는 YYYY-MM-DD여야 합니다: {meta[key]!r}")
                 elif not on_calendar(meta[key]):
                     problems.append(f"{rel}: {key}가 달력에 없는 날짜입니다: {meta[key]!r}")
+            problems += [f"{rel}: {reason}" for reason in doc_problems(meta)]
             if "approved_by" in meta and not meta["approved_by"]:
                 problems.append(f"{rel}: approved_by가 비어 있습니다")
             title = meta.get("title", "")

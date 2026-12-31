@@ -6,6 +6,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
+import lint  # noqa: E402
+
 SCRIPT = Path(__file__).resolve().parent.parent / "tools" / "export-docs.py"
 
 
@@ -109,6 +112,25 @@ class ExportDocsTest(unittest.TestCase):
             with self.subTest(word):
                 self.write("wiki/배포.md", text)
                 self.assert_rejected("wiki/배포.md", word)
+
+    def test_rejects_canonical_mark_on_superseded_page(self):
+        self.write("wiki/새 배포.md", page("새 배포"))
+        self.write("wiki/배포.md", page("배포", "superseded_by: 새 배포", "canonical: true"))
+        self.assert_rejected("wiki/배포.md", "대체된 페이지")
+        self.write("wiki/배포.md", page("배포", "superseded_by: 새 배포"))
+        self.assertEqual(self.run_export().returncode, 0)
+
+    def test_page_that_passes_lint_is_exported(self):
+        self.write("raw/2026-12-01-메모.md", "원본\n")
+        lint.add_raw(self.root)
+        self.write("wiki/조사.md", page("조사", "canonical: true", "owner: platform"))
+        self.write("wiki/index.md", "# 목차\n- [[조사]]\n")
+        self.assertEqual(lint.check(self.root), [])
+        result = self.run_export("--repo", "acme/notes")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        data = json.loads(result.stdout)
+        self.assertEqual([o["canonical"] for o in data["objects"]], [True])
+        self.assertEqual(data["links"], [{"type": "doc_owned_by", "from": "doc:github/acme/notes/wiki/조사.md", "to": "team:platform"}])
 
     def test_rejects_non_utf8_page(self):
         (self.root / "wiki").mkdir()

@@ -4,22 +4,18 @@
 사용: python3 tools/export-docs.py [--root 폴더] [--repo 소유자/이름] [--branch 브랜치]
 표준 출력은 {"objects": [Doc], "links": [doc_owned_by]}이다.
 머리말의 `canonical: true`가 정본 표시이고 `owner: 팀-슬러그`가 담당 팀이다.
-읽지 못한 페이지나 겹친 정본 표시가 하나라도 있으면 아무것도 내보내지 않고 1로 끝난다.
+읽지 못한 페이지, 겹친 정본 표시, 대체된 페이지의 정본 표시가 하나라도 있으면 아무것도 내보내지 않고 1로 끝난다.
 """
 from __future__ import annotations
 
 import argparse
 import json
-import re
 import sys
 import urllib.parse
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import lint  # noqa: E402
-
-CANONICAL = {"true": True, "false": False}
-TEAM_SLUG = re.compile(r"[a-z0-9][a-z0-9_-]*")
 
 
 def export(root: Path, repo: str, branch: str) -> tuple[dict, list[str]]:
@@ -40,15 +36,12 @@ def export(root: Path, repo: str, branch: str) -> tuple[dict, list[str]]:
             if not title:
                 problems.append(f"{rel}: frontmatter에 title이 없습니다")
                 continue
-            mark = meta.get("canonical", "false")
-            if mark not in CANONICAL:
-                problems.append(f"{rel}: canonical은 true나 false여야 합니다: {mark!r}")
+            unusable = lint.doc_problems(meta)
+            if unusable:
+                problems += [f"{rel}: {reason}" for reason in unusable]
                 continue
-            owner = meta.get("owner")
-            if owner is not None and not TEAM_SLUG.fullmatch(owner):
-                problems.append(f"{rel}: owner는 팀 슬러그(영문 소문자, 숫자, -, _)여야 합니다: {owner!r}")
-                continue
-            if CANONICAL[mark]:
+            canonical = lint.CANONICAL[meta.get("canonical", "false")]
+            if canonical:
                 first = canonical_titles.setdefault(title, rel)
                 if first != rel:
                     problems.append(f"{rel}: 제목 {title!r}의 정본 표시가 {first}와 겹칩니다. 한쪽만 canonical: true로 두세요")
@@ -62,10 +55,10 @@ def export(root: Path, repo: str, branch: str) -> tuple[dict, list[str]]:
                 "title": title,
                 "url": f"https://github.com/{repo}/blob/{urllib.parse.quote(branch)}/{urllib.parse.quote(rel)}",
                 "source_hash": lint.sha256(path),
-                "canonical": CANONICAL[mark],
+                "canonical": canonical,
             })
-            if owner is not None:
-                links.append({"type": "doc_owned_by", "from": doc_id, "to": f"team:{owner}"})
+            if "owner" in meta:
+                links.append({"type": "doc_owned_by", "from": doc_id, "to": f"team:{meta['owner']}"})
     return {"objects": objects, "links": links}, problems
 
 
