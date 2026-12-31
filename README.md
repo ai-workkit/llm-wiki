@@ -46,6 +46,7 @@ python3 -m unittest discover -s tests    # 검사기 테스트
 - 목차 누락
 - 페이지 길이
 - 규범의 승인 표시
+- 정본 표시와 담당 팀의 값, 대체된 페이지에 남은 `canonical: true`
 - 글의 내용이 맞는지는 보지 않음
 
 ### 본문 원본 경로 검사
@@ -195,9 +196,12 @@ python3 tools/export-docs.py > docs.json
 ```
 
 - `wiki/`, `norms/`의 페이지를 온톨로지 `Doc` 객체와 `doc_owned_by` 링크로 내보냄. `raw/`는 뺌
-- 머리말의 `canonical: true`가 정본, `owner: 팀-슬러그`가 담당 팀
-  - 지금 구조 검사기는 두 항목을 모르는 항목으로 거부함. 검사기가 받기 전까지 이 저장소의 페이지는 모두 `canonical`이 false이고 담당 팀 링크가 없음
-- 같은 제목의 정본이 둘이거나 읽지 못한 페이지가 있으면 아무것도 내보내지 않고 1로 끝남
+- 머리말의 `canonical: true`가 정본, `owner: 팀-슬러그`가 담당 팀. 둘 다 적지 않아도 됨
+  - `canonical`은 `true`나 `false`만 받고, 없으면 `false`
+  - `owner`는 GitHub 팀 슬러그(영문 소문자, 숫자, `-`, `_`) 하나
+  - 대체된 페이지(`superseded_by`)에는 `canonical: true`를 둘 수 없음
+  - 구조 검사와 내보내기가 같은 검사(`tools/lint.py`의 `doc_problems`)를 씀
+- 같은 제목의 정본이 둘이거나, 읽지 못한 페이지나 위 규칙에 어긋난 페이지가 있으면 아무것도 내보내지 않고 1로 끝남
 
 ## 검색
 

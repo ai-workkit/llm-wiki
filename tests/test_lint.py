@@ -222,6 +222,33 @@ class LintTest(unittest.TestCase):
         self.write("wiki/index.md", "# 목차\n- [[가]]\n- [[-z 옵션 (a:b)]]\n")
         self.assertEqual(self.problems(), [])
 
+    def test_canonical_and_owner(self):
+        page = PAGE.format(title="가", sources="raw/2026-12-08-a.md", body="본문")
+        for extra in ("canonical: true\nowner: platform", "canonical: false", "owner: data-infra_2"):
+            self.write("wiki/가.md", page.replace("---\n본문", f"{extra}\n---\n본문"))
+            self.assertEqual(self.problems(), [], extra)
+        for extra, part in (
+            ("canonical: yes", "canonical은 true나 false여야 합니다: 'yes'"),
+            ("canonical: True", "canonical은 true나 false여야 합니다: 'True'"),
+            ("canonical:", "canonical은 true나 false여야 합니다: ''"),
+            ("owner: Platform Team", "owner는 팀 슬러그(영문 소문자, 숫자, -, _)여야 합니다: 'Platform Team'"),
+            ("owner: platform/", "owner는 팀 슬러그"),
+            ("owner:", "owner는 팀 슬러그"),
+        ):
+            self.write("wiki/가.md", page.replace("---\n본문", f"{extra}\n---\n본문"))
+            found = self.problems()
+            self.assertEqual(len(found), 1, found)
+            self.assertTrue(found[0].startswith("wiki/가.md: " + part), found)
+
+    def test_superseded_page_is_not_canonical(self):
+        old = PAGE.format(title="나", sources="raw/2026-12-08-a.md", body="본문").replace("---\n본문", "superseded_by: 가\n{extra}---\n본문")
+        self.write("wiki/index.md", "# 목차\n- [[가]]\n- [[나]]\n")
+        self.write("wiki/나.md", old.format(extra="canonical: true\n"))
+        self.assertEqual(self.problems(), ["wiki/나.md: 대체된 페이지라 정본일 수 없습니다. canonical: true를 지우고 대신하는 페이지에 두세요"])
+        for extra in ("", "canonical: false\n", "owner: platform\n"):
+            self.write("wiki/나.md", old.format(extra=extra))
+            self.assertEqual(self.problems(), [], extra)
+
     def test_decomposed_file_name(self):
         # macOS는 한글 파일 이름의 자모를 풀어(NFD) 두기도 한다. 글 안의 제목과 링크는 조합형(NFC)이다.
         def nfd(text):
