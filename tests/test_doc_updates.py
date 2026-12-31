@@ -14,13 +14,14 @@ from pathlib import Path
 SCRIPT = Path(__file__).resolve().parent.parent / "tools" / "doc-updates.py"
 LINKS = "# 코드 경로 -> 문서\nsrc/pay/ -> docs/결제.md\nsrc/ship.py -> docs/배송.md\n"
 # 받은 입력, 환경, 작업 폴더를 적고 WRITER_OUT이 있으면 그것을, 없으면 문서에 한 줄을 더해 낸다.
+# 큰 답은 WRITER_TIMES번 되풀이해 만든다. Linux는 환경 변수 하나가 128KB를 넘으면 명령을 띄우지 못한다.
 WRITER = f"""#!{sys.executable}
 import json, os, sys
 asked = json.load(sys.stdin)
 with open(os.environ["WRITER_LOG"], "a", encoding="utf-8") as f:
     f.write(json.dumps({{"asked": asked, "env": dict(os.environ), "files": os.listdir()}}) + "\\n")
 out = os.environ.get("WRITER_OUT")
-sys.stdout.buffer.write(out.encode("utf-8", "surrogateescape") if out is not None else (asked["document"] + "고친 줄\\n").encode())
+sys.stdout.buffer.write((out * int(os.environ.get("WRITER_TIMES", "1"))).encode("utf-8", "surrogateescape") if out is not None else (asked["document"] + "고친 줄\\n").encode())
 sys.exit(int(os.environ.get("WRITER_EXIT", "0")))
 """
 GH = f"""#!{sys.executable}
@@ -312,7 +313,7 @@ class DocUpdatesTest(unittest.TestCase):
             ({"WRITER_OUT": " \n"}, "비어"),
             ({"WRITER_OUT": "\udcff"}, "UTF-8"),
             ({"WRITER_OUT": "ghp_" + "a1" * 18}, "GitHub 토큰"),
-            ({"WRITER_OUT": "가" * 70_000}, "바이트"),
+            ({"WRITER_OUT": "가", "WRITER_TIMES": "70000"}, "바이트"),
         ):
             with self.subTest(part):
                 self.assert_no_pr(self.draft(**env), "docs/결제.md", part)
