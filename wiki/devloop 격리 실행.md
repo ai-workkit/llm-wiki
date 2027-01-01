@@ -4,7 +4,7 @@ sources: [raw/2026-12-08-devloop-격리-실행.md]
 updated: 2026-12-08
 old_terms: [devloop]
 ---
-devloop의 Docker 격리를 실제로 돌려 확인한 것이다.
+devloop의 Docker 격리를 실제로 돌려 확인한 것이다. 그 안에서 돌릴 Claude Code의 인증, 권한, 네트워크를 조사한 것은 [[Claude Code 무인 실행 조사]]에 있다.
 
 ## 확인된 것
 
