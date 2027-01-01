@@ -82,6 +82,8 @@ python3 tools/lint.py --newer-sources       # 관찰 페이지보다 나중에 �
 python3 tools/lint.py --superseded          # 대체된 페이지와 대신하는 페이지, 옛 페이지를 가리키지 않는 대신하는 페이지
 python3 tools/lint.py --uncited             # 어느 페이지도 근거로 삼지 않은 원본
 python3 tools/lint.py --collect-runs <폴더>  # 팩토리 실행 기록을 원본으로 들여옴
+python3 tools/lint.py --repeated-findings   # 다른 실행 둘 이상에 나왔는데 다룬 페이지가 없는 리뷰 지적
+python3 tools/lint.py --retire-candidates [파일]  # 지우거나 고칠지 사람이 다시 볼 규범
 python3 -m unittest discover -s tests    # 검사기 테스트
 ```
 
@@ -354,7 +356,7 @@ src/ship.py -> docs/배송.md
 
 ### PR 초안
 
-- 병합 하나에 초안 하나. 브랜치는 `doc-updates/<병합 커밋>`이고 병합 커밋 위에 연결된 문서만 바꾼 커밋 하나를 올림
+- 병합 하나에 초안 하나. 브랜치는 `doc-updates/<병합 커밋 앞 12자리>`이고 병합 커밋 위에 연결된 문서만 바꾼 커밋 하나를 올림
 - 대상 체크아웃의 브랜치, 인덱스, 쓰던 파일은 건드리지 않음
 - 같은 병합으로 다시 돌리면 모델을 또 부르지 않음. 브랜치만 올라간 채 멈췄으면 PR만 만듦
 - `--writer`는 실행 파일 하나
@@ -539,7 +541,7 @@ python3 tools/lint.py --norm-effect effect.tsv
   - `--unused-norms`는 기록에 없는 규범 하나를 적고 1로 끝남
   - `--norm-effect`는 「판단 불가」 한 줄을 적고 0으로 끝남
   - 실제로 팩토리를 돌린 저널로는 돌려 보지 못함
-  - 이 위키의 `norms/`가 비어 있어 아직 운영 기록에 규범이 오른 적이 없음
+  - 그때는 이 위키의 `norms/`가 비어 있어 운영 기록에 규범이 오른 적이 없었음. 첫 규범 「git diff」는 2026-12-15에 승인함
 
 ### 규범 하나를 빼고 재생으로 재기
 
@@ -577,7 +579,7 @@ factory replay compare -a with -b without results.csv
 ### 이 저장소를 대상으로 쓸 때
 
 - 이 저장소도 software-factory의 대상이 될 수 있음(`.factory.yaml`)
-- 그때 `norms/`, `tools/`, `tests/`, `raw/MANIFEST`, `retired-terms.txt`, `AGENTS.md`, `CLAUDE.md`는 보호 경로라서 에이전트가 바꾸면 멈춤
+- 그때 `norms/`, `tools/`, `tests/`, `raw/MANIFEST`, `retired-terms.txt`, `raw-reading.txt`, `AGENTS.md`, `CLAUDE.md`는 보호 경로라서 에이전트가 바꾸면 멈춤
 - 규범으로 올리는 일과 검사 기준을 바꾸는 일은 사람이 함
 - 에이전트에게 맡길 일감은 이슈 양식 「에이전트 일감」(`.github/ISSUE_TEMPLATE/agent-task.md`)으로 씀
 

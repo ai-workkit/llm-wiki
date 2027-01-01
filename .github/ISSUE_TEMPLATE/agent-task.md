@@ -29,7 +29,7 @@ labels: ''
 
 - 고쳐도 되는 경로: 관찰 페이지 일감이면 `wiki/<제목>.md`와 `wiki/index.md`
 - 범위 밖: 하지 않는 것을 구체적으로
-- 보호 경로 (읽기만): `raw/`, `norms/`, `tools/`, `tests/`, `AGENTS.md`, `CLAUDE.md`, `retired-terms.txt`
+- 보호 경로 (읽기만): `raw/`, `norms/`, `tools/`, `tests/`, `AGENTS.md`, `CLAUDE.md`, `retired-terms.txt`, `raw-reading.txt`
 
 ## 접점과 순서
 
