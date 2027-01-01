@@ -4,7 +4,62 @@
 - 세 층: 원본(`raw/`), 관찰(`wiki/`), 규범(`norms/`) 순서
 - 규칙은 [AGENTS.md](AGENTS.md)에 있음
 - 임베딩도 그래프 DB도 없음
-  - 구성은 Markdown 파일, 구조 검사기 하나, 전문 검색 도구 하나
+  - 구성은 Markdown 파일과 `tools/`의 도구 다섯: 구조 검사, 전문 검색, 실행 기록 들이기, Doc 내보내기, 병합 뒤 문서 갱신
+
+## 구조와 기술
+
+<!-- archdeck:figure -->
+<a href="README-diagrams/llm-wiki-tech.svg#gh-light-mode-only"><img alt="llm-wiki의 구조와 기술" src="README-diagrams/llm-wiki-tech.svg"></a><a href="README-diagrams/llm-wiki-tech.dark.svg#gh-dark-mode-only" style="display:none"><img alt="llm-wiki의 구조와 기술" src="README-diagrams/llm-wiki-tech.dark.svg"></a>
+
+<details><summary>dg</summary>
+
+```dg
+fig llm-wiki-tech "llm-wiki의 구조와 기술" box=row
+cols from load raw obs norm out
+rows top mid low
+zone pages "위키" kind=ours : raw obs norms
+node factory "팩토리 실행 기록" "software-factory"       icon=agent    col=from row=mid
+node collect "기록 들이기"      "셸, git, gh"            icon=pipeline col=load row=mid
+node raw     "원본"             "Markdown"               icon=file     col=raw  row=mid
+node obs     "관찰"             "Markdown"               icon=file     col=obs  row=mid
+node norms   "규범"             "Markdown"               icon=standard col=norm row=mid
+node lint    "구조 검사"        "Python, GitHub Actions" icon=quality  col=raw  row=top
+node search  "전문 검색"        "SQLite FTS5"            icon=server   col=obs  row=top
+node export  "Doc 내보내기"     "Python"                 icon=pipeline col=norm row=top
+node onto    "Doc 객체"         "ontology"               icon=graph    col=out  row=top
+node next    "다음 실행의 문맥" "software-factory"       icon=agent    col=out  row=mid
+node repo    "코드 저장소"      "git"                    icon=file     col=raw  row=low
+node upd     "문서 갱신"        "Python, git, gh"        icon=pipeline col=obs  row=low
+factory -> collect "파일"
+collect -> raw "PR"
+raw -> obs "요약"
+obs -> norms "사람 승인"
+raw -> lint "파일" k=rule
+obs -> search "파일" k=rule
+norms -> export "파일" k=rule
+export -> onto "JSON"
+norms -> next "파일" k=rule
+repo -> upd "diff, PR" k=ctrl end=both
+legend line data "쓰기"
+legend line rule "읽기"
+legend line ctrl "운영 전"
+```
+
+</details>
+<!-- /archdeck:figure -->
+
+- 점선은 도구만 있고 자동으로 도는 곳이 없는 연결임
+- 구조 검사는 세 층을 모두 읽음. 검색과 Doc 내보내기는 관찰과 규범을 읽고, 검색은 `--raw`를 주면 원본도 찾음
+
+| 무엇 | 기술 | 쓰는 곳 |
+|---|---|---|
+| 글 | Markdown, 머리말(frontmatter), `[[제목]]` 링크 | `raw/`, `wiki/`, `norms/` |
+| 도구의 언어 | Python 표준 라이브러리만. 설치할 패키지가 없음 | `tools/*.py` |
+| 원본의 변경 검사 | SHA-256 checksum | `raw/MANIFEST`, `tools/lint.py` |
+| 전문 검색 | SQLite FTS5의 BM25, 메모리 색인 | `tools/search.py` |
+| 실행 기록 들이기 | 셸, `git`, GitHub CLI(`gh`) | `tools/collect-runs.sh` |
+| 병합 뒤 문서 갱신 | `git`, GitHub CLI(`gh`), 모델을 부르는 실행 파일은 `--writer`로 받음 | `tools/doc-updates.py` |
+| 테스트와 CI | `unittest`, GitHub Actions | `tests/`, `.github/workflows/ci.yml` |
 
 ## 검사
 
