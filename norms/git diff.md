@@ -4,6 +4,8 @@ sources: [wiki/devloop 코드 리뷰.md]
 updated: 2026-12-15
 approved_by: 범수
 approved_on: 2026-12-15
+canonical: true
+owner: devex
 ---
 적용 범위: software-factory 저장소에서 git 출력(`git diff`, `git status`, `git ls-files` 등)을 읽어 바뀐 파일의 경로를 판정하는 코드를 새로 쓰거나 고치는 일감.
 
